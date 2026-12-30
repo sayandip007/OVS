@@ -12,11 +12,11 @@ import {
 import { AuthRepository } from './auth.repository.js';
 import {
   OtpService,
-  DevelopmentOtpProvider,
   resolveOtpProvider,
   type OtpDeliveryProvider,
 } from './otp.service.js';
 import { SessionService } from './session.service.js';
+import { resolveSessionSecret } from '../../config/sessionSecret.js';
 import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
 import { createAuthMiddleware } from './auth.middleware.js';
@@ -38,10 +38,7 @@ export function createAuthRouter(options: CreateAuthRouterOptions = {}): Router 
     options.allowOtpInspection ??
     (process.env.ALLOW_OTP_INSPECTION === 'true' && (nodeEnv === 'development' || nodeEnv === 'test'));
 
-  const sessionSecret =
-    options.sessionSecret ??
-    process.env.SESSION_SECRET ??
-    'dev_session_secret_32_characters_long_min';
+  const sessionSecret = resolveSessionSecret(options.sessionSecret, nodeEnv);
 
   const authRepository = options.authRepository ?? new AuthRepository();
   const otpProvider = options.otpProvider ?? resolveOtpProvider(undefined, nodeEnv);
@@ -57,7 +54,7 @@ export function createAuthRouter(options: CreateAuthRouterOptions = {}): Router 
   const controller = new AuthController(authService, sessionService);
   const authMiddleware = createAuthMiddleware(authService, sessionService);
 
-  // Dedicated Rate Limiter for OTP Requests (15 requests per 15 min window)
+  // Dedicated Rate Limiter for OTP Requests (10 requests per 15 min window)
   const otpRequestLimiter =
     options.enableRateLimit !== false && process.env.NODE_ENV !== 'test'
       ? rateLimit({
@@ -77,7 +74,7 @@ export function createAuthRouter(options: CreateAuthRouterOptions = {}): Router 
         })
       : (_req: any, _res: any, next: any) => next();
 
-  // Dedicated Rate Limiter for OTP Verifications (20 attempts per 15 min window)
+  // Dedicated Rate Limiter for OTP Verifications (15 attempts per 15 min window)
   const otpVerifyLimiter =
     options.enableRateLimit !== false && process.env.NODE_ENV !== 'test'
       ? rateLimit({

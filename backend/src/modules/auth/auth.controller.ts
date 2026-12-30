@@ -217,8 +217,15 @@ export class AuthController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      if (process.env.NODE_ENV === 'production') {
-        throw new ForbiddenProblemError('Development inspector is disabled in production.');
+      const nodeEnv = process.env.NODE_ENV ?? 'development';
+      if (
+        nodeEnv === 'production' ||
+        nodeEnv === 'staging' ||
+        process.env.ALLOW_OTP_INSPECTION !== 'true'
+      ) {
+        throw new ForbiddenProblemError(
+          'Development OTP inspector is disabled in this environment.'
+        );
       }
 
       const identifier = String(

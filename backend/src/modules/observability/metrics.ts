@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { prisma as defaultPrisma } from '../../config/database.js';
@@ -113,9 +114,10 @@ export class MetricsRegistry {
     lines.push(`process_uptime_seconds ${Math.floor(process.uptime())}`);
 
     // Build Info
+    const safeNodeEnv = (process.env.NODE_ENV || 'development').replace(/["\\\n]/g, '');
     lines.push('# HELP ovs_build_info Build and runtime version information.');
     lines.push('# TYPE ovs_build_info gauge');
-    lines.push(`ovs_build_info{version="1.0.0",node_env="${process.env.NODE_ENV || 'development'}"} 1`);
+    lines.push(`ovs_build_info{version="1.0.0",node_env="${safeNodeEnv}"} 1`);
 
     // HTTP Request Metrics (prefixed with ovs_)
     lines.push('# HELP ovs_http_requests_total Total number of HTTP requests processed.');
@@ -213,16 +215,56 @@ export function createMetricsMiddleware(registry = metricsRegistry) {
   };
 }
 
+export interface MetricsHandlerOptions {
+  metricsToken?: string;
+}
+
+function isLoopbackAddress(ip: string | undefined): boolean {
+  if (!ip) return false;
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+}
+
+function verifyBearerToken(authHeader: string | undefined, expectedToken: string): boolean {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
+  const provided = authHeader.slice('Bearer '.length).trim();
+  const providedBuf = Buffer.from(provided, 'utf8');
+  const expectedBuf = Buffer.from(expectedToken, 'utf8');
+  if (providedBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(providedBuf, expectedBuf);
+}
+
 /**
  * Express handler to serve Prometheus metrics.
+ * When METRICS_TOKEN is configured, requires Bearer authentication.
+ * In production/staging without METRICS_TOKEN, restricts access to loopback requests only.
  */
-export function createMetricsHandler(registry = metricsRegistry, prisma = defaultPrisma) {
-  return async (_req: Request, res: Response): Promise<void> => {
+export function createMetricsHandler(
+  registry = metricsRegistry,
+  prisma = defaultPrisma,
+  options: MetricsHandlerOptions = {}
+) {
+  return async (req: Request, res: Response): Promise<void> => {
+    const token = options.metricsToken;
+    const nodeEnv = process.env.NODE_ENV ?? 'development';
+
+    if (token) {
+      if (!verifyBearerToken(req.headers.authorization, token)) {
+        res.status(401).type('text/plain').send('Unauthorized\n');
+        return;
+      }
+    } else if (
+      (nodeEnv === 'production' || nodeEnv === 'staging') &&
+      !isLoopbackAddress(req.socket?.remoteAddress)
+    ) {
+      res.status(403).type('text/plain').send('Forbidden\n');
+      return;
+    }
+
     try {
       const text = await registry.exportPrometheusText(prisma);
       res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
       res.status(200).send(text);
-    } catch (err) {
+    } catch {
       res.status(500).send('# Error collecting metrics\n');
     }
   };

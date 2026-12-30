@@ -1,5 +1,6 @@
 import { AnnouncementStatus, PrismaClient } from '@prisma/client';
 import { NotificationsService } from './notifications.service.js';
+import { prisma as defaultPrisma } from '../../config/database.js';
 
 export class NotificationsWorker {
   private isRunning = false;
@@ -7,7 +8,7 @@ export class NotificationsWorker {
   private service: NotificationsService;
 
   constructor(
-    private prisma: PrismaClient = new PrismaClient(),
+    private prisma: PrismaClient = defaultPrisma,
     service?: NotificationsService
   ) {
     this.service = service ?? new NotificationsService(this.prisma);

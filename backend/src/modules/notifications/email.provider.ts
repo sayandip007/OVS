@@ -94,7 +94,7 @@ export class SMTPEmailProvider implements EmailDeliveryProvider {
     this.enabled = process.env.EMAIL_DELIVERY_ENABLED === 'true';
   }
 
-  async sendEmail(message: EmailMessage): Promise<EmailDeliveryResult> {
+  async sendEmail(_message: EmailMessage): Promise<EmailDeliveryResult> {
     if (!this.enabled) {
       return {
         success: false,
@@ -103,11 +103,12 @@ export class SMTPEmailProvider implements EmailDeliveryProvider {
       };
     }
 
-    const id = `smtp-msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    // Fail closed: never report SENT/DELIVERED when no real SMTP transport is configured.
     return {
-      success: true,
-      messageId: id,
-      status: 'SENT',
+      success: false,
+      status: 'FAILED',
+      error:
+        'SMTP_TRANSPORT_NOT_CONFIGURED: Real outbound SMTP transport is not implemented in this prototype.',
     };
   }
 }

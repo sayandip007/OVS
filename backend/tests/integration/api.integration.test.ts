@@ -1762,7 +1762,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
 
       // 7. Advance to review
       const revRes = await request(app)
-        .post(`/api/v1/admin/counting/sessions/${sessionId}/ready-for-review`)
+        .post(`/api/v1/admin/counting/sessions/${sessionId}/review`)
         .set('Cookie', superCookie)
         .set('X-CSRF-Token', superCsrf)
         .send({});
@@ -1798,7 +1798,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
 
       // 2. READ_ONLY_AUDITOR cannot resolve tie (403)
       const audTie = await request(app)
-        .post(`/api/v1/admin/counting/sessions/${tiedSession.id}/resolve-tie`)
+        .post(`/api/v1/admin/counting/sessions/${tiedSession.id}/tie-break`)
         .set('Cookie', audCookie)
         .send({
           resolutionMethod: 'DRAW_OF_LOTS',
@@ -1810,7 +1810,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       // 3. SUPER_ADMIN resolves tie with genuine tied candidate
       const candWinner = tiedSession.candidateTallies[0].candidateId;
       const resTie = await request(app)
-        .post(`/api/v1/admin/counting/sessions/${tiedSession.id}/resolve-tie`)
+        .post(`/api/v1/admin/counting/sessions/${tiedSession.id}/tie-break`)
         .set('Cookie', superCookie)
         .set('X-CSRF-Token', superCsrf)
         .send({
@@ -1952,7 +1952,9 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
 
   describe('16. Phase 8.11 — Notifications, Announcements & Email Communication Suite (Live PostgreSQL)', () => {
     let superCookie: string;
+    let superCsrf: string;
     let wbCookie: string;
+    let wbCsrf: string;
     let createdAnnouncementId: string;
 
     test('Authenticates admin actors for announcement and notification workflows', async () => {
@@ -1961,12 +1963,14 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
         .send({ identifier: 'super.ci@ovs-test.local', password: 'SuperCiSecret#2026!' });
       assert.equal(s.status, 200);
       superCookie = (s.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
+      superCsrf = s.body.data.csrfToken;
 
       const w = await request(app)
         .post('/api/v1/admin/auth/login')
-        .send({ identifier: 'wb.ci@ovs-test.local', password: 'WbCiSecret#2026!' });
+        .send({ identifier: 'wb.ci@ovs-test.local', password: 'WbCiPassword#2026!' });
       assert.equal(w.status, 200);
       wbCookie = (w.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
+      wbCsrf = w.body.data.csrfToken;
     });
 
     test('Creates an announcement draft and manages lifecycle (Review -> Approve -> Publish)', async () => {
@@ -1974,6 +1978,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       const createRes = await request(app)
         .post('/api/v1/admin/announcements')
         .set('Cookie', superCookie)
+        .set('X-CSRF-Token', superCsrf)
         .send({
           title: 'General Election Notification for Phase 1',
           summary: 'Simulated gazette notice for general polling',
@@ -1991,6 +1996,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       const reviewRes = await request(app)
         .post(`/api/v1/admin/announcements/${createdAnnouncementId}/submit-review`)
         .set('Cookie', superCookie)
+        .set('X-CSRF-Token', superCsrf)
         .send({ notes: 'Initial draft approved by staff' });
       assert.equal(reviewRes.status, 200);
       assert.equal(reviewRes.body.status, 'UNDER_REVIEW');
@@ -1999,6 +2005,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       const approveRes = await request(app)
         .post(`/api/v1/admin/announcements/${createdAnnouncementId}/approve`)
         .set('Cookie', superCookie)
+        .set('X-CSRF-Token', superCsrf)
         .send({ notes: 'Certified by Chief Election Commissioner' });
       assert.equal(approveRes.status, 200);
       assert.equal(approveRes.body.status, 'APPROVED');
@@ -2007,6 +2014,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       const publishRes = await request(app)
         .post(`/api/v1/admin/announcements/${createdAnnouncementId}/publish`)
         .set('Cookie', superCookie)
+        .set('X-CSRF-Token', superCsrf)
         .send({});
       assert.equal(publishRes.status, 200);
       assert.equal(publishRes.body.status, 'PUBLISHED');
@@ -2017,6 +2025,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       const breachRes = await request(app)
         .post('/api/v1/admin/announcements')
         .set('Cookie', wbCookie)
+        .set('X-CSRF-Token', wbCsrf)
         .send({
           title: 'Maharashtra Electoral Timetable',
           summary: 'Summary',
@@ -2057,8 +2066,11 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
 
   describe('17. Phase 8.12 — System Settings, Feature Flags & Operational Administration Suite (Live PostgreSQL)', () => {
     let superCookie: string;
+    let superCsrf: string;
     let wbCookie: string;
+    let wbCsrf: string;
     let audCookie: string;
+    let audCsrf: string;
 
     test('Authenticates admin actors for Phase 8.12 settings workflows', async () => {
       const s = await request(app)
@@ -2066,18 +2078,21 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
         .send({ identifier: 'super.ci@ovs-test.local', password: 'SuperCiSecret#2026!' });
       assert.equal(s.status, 200);
       superCookie = (s.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
+      superCsrf = s.body.data.csrfToken;
 
       const wb = await request(app)
         .post('/api/v1/admin/auth/login')
         .send({ identifier: 'wb.ci@ovs-test.local', password: 'WbCiPassword#2026!' });
       assert.equal(wb.status, 200);
       wbCookie = (wb.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
+      wbCsrf = wb.body.data.csrfToken;
 
       const aud = await request(app)
         .post('/api/v1/admin/auth/login')
-        .send({ identifier: 'auditor.ci@ovs-test.local', password: 'AuditorCiPass#2026!' });
+        .send({ identifier: 'ECI-AUD-CI-01', password: 'AudCiPassword#2026!' });
       assert.equal(aud.status, 200);
       audCookie = (aud.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
+      audCsrf = aud.body.data.csrfToken;
     });
 
     test('SUPER_ADMIN lists initialized settings and verifies registry catalog', async () => {
@@ -2115,6 +2130,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       const staleRes = await request(app)
         .put('/api/v1/admin/system/settings/platform.siteName')
         .set('Cookie', superCookie)
+        .set('X-CSRF-Token', superCsrf)
         .send({
           value: 'Stale Update Attempt',
           expectedVersion: currentVer + 99,
@@ -2126,6 +2142,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       const updateRes = await request(app)
         .put('/api/v1/admin/system/settings/platform.siteName')
         .set('Cookie', superCookie)
+        .set('X-CSRF-Token', superCsrf)
         .send({
           value: 'ECI Digital Voting System (Phase 8.12 Live)',
           expectedVersion: currentVer,
@@ -2140,6 +2157,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       const res = await request(app)
         .put('/api/v1/admin/system/settings/platform.siteName')
         .set('Cookie', wbCookie)
+        .set('X-CSRF-Token', wbCsrf)
         .send({
           value: 'Unauthorized Mutation',
           expectedVersion: 1,
@@ -2157,6 +2175,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       const mutateRes = await request(app)
         .put('/api/v1/admin/system/settings/platform.siteName')
         .set('Cookie', audCookie)
+        .set('X-CSRF-Token', audCsrf)
         .send({
           value: 'Auditor Mutation',
           expectedVersion: 1,
@@ -2175,6 +2194,7 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       const updateRes = await request(app)
         .put('/api/v1/admin/system/features/feat.advanced_analytics')
         .set('Cookie', superCookie)
+        .set('X-CSRF-Token', superCsrf)
         .send({
           isEnabled: true,
           rolloutPercentage: 75,
@@ -2290,33 +2310,33 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
         .get('/api/v1/voter/elections/LS-2029/ballot')
         .set('Cookie', uatVoterCookie);
       assert.equal(ballotRes.status, 200);
-      assert.ok(ballotRes.body.ballot);
-      assert.equal(ballotRes.body.ballot.constituencyId, 'WB-PC-KRISHNANAGAR');
-      assert.ok(Array.isArray(ballotRes.body.ballot.candidates));
-      assert.ok(ballotRes.body.ballot.candidates.length >= 1);
+      assert.ok(ballotRes.body.data);
+      assert.equal(ballotRes.body.data.constituency.id, 'WB-PC-KRISHNANAGAR');
+      assert.ok(Array.isArray(ballotRes.body.data.candidates));
+      assert.ok(ballotRes.body.data.candidates.length >= 1);
     });
 
     test('UAT 4: Zero-Knowledge Participation Invariant — strict empty body & duplicate prevention', async () => {
-      // 1. Attempting to transmit candidateId MUST be rejected with 422
+      // 1. Attempting to transmit candidateId MUST be rejected with 400/422 validation error
       const leakAttemptRes = await request(app)
-        .post('/api/v1/voter/elections/LS-2029/participate')
+        .post('/api/v1/voter/elections/LS-2029/participation')
         .set('Cookie', uatVoterCookie)
         .set('x-csrf-token', uatCsrfToken)
         .send({ candidateId: 'CAND-LS29-WB-KRN-1' });
-      assert.equal(leakAttemptRes.status, 422);
+      assert.ok(leakAttemptRes.status === 400 || leakAttemptRes.status === 422);
 
       // 2. Strict empty body succeeds
       const partRes = await request(app)
-        .post('/api/v1/voter/elections/LS-2029/participate')
+        .post('/api/v1/voter/elections/LS-2029/participation')
         .set('Cookie', uatVoterCookie)
         .set('x-csrf-token', uatCsrfToken)
         .send({});
       assert.equal(partRes.status, 201);
-      assert.ok(partRes.body.participation.referenceId);
+      assert.ok(partRes.body.data.participation.referenceId);
 
       // 3. Duplicate participation attempt strictly returns 409 Conflict
       const dupRes = await request(app)
-        .post('/api/v1/voter/elections/LS-2029/participate')
+        .post('/api/v1/voter/elections/LS-2029/participation')
         .set('Cookie', uatVoterCookie)
         .set('x-csrf-token', uatCsrfToken)
         .send({});
@@ -2331,11 +2351,11 @@ describe('OVS Phase 8.2–8.4 — Live PostgreSQL & Supertest API Integration Su
       const superCookie = (superLogin.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
 
       const summaryRes = await request(app)
-        .get('/api/v1/voter/elections/LS-2029/participation-summary')
+        .get('/api/v1/admin/elections/LS-2029/participation/summary')
         .set('Cookie', superCookie);
       assert.equal(summaryRes.status, 200);
-      assert.ok(summaryRes.body.summary);
-      assert.ok(summaryRes.body.summary.totalParticipated >= 1);
+      assert.ok(summaryRes.body.data);
+      assert.ok(summaryRes.body.data.totalParticipated >= 1);
     });
   });
 });

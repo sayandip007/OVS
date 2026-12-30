@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Response, CookieOptions } from 'express';
 import { AUTH_CONSTANTS } from './auth.constants.js';
+import { resolveCookieSecure } from '../../config/sessionSecret.js';
 
 export class SessionService {
   constructor(private readonly sessionSecret: string) {}
@@ -55,10 +56,9 @@ export class SessionService {
    * Returns environment-appropriate secure cookie options for the session cookie.
    */
   getCookieOptions(customMaxAgeMs?: number): CookieOptions {
-    const isProduction = process.env.NODE_ENV === 'production';
     return {
       httpOnly: true,
-      secure: isProduction,
+      secure: resolveCookieSecure(),
       sameSite: 'lax',
       path: AUTH_CONSTANTS.SESSION_COOKIE_PATH,
       maxAge: customMaxAgeMs ?? AUTH_CONSTANTS.SESSION_DURATION_MS,
@@ -80,10 +80,9 @@ export class SessionService {
    * Clears the session cookie from the browser.
    */
   clearSessionCookie(res: Response): void {
-    const isProduction = process.env.NODE_ENV === 'production';
     res.clearCookie(AUTH_CONSTANTS.SESSION_COOKIE_NAME, {
       httpOnly: true,
-      secure: isProduction,
+      secure: resolveCookieSecure(),
       sameSite: 'lax',
       path: AUTH_CONSTANTS.SESSION_COOKIE_PATH,
     });

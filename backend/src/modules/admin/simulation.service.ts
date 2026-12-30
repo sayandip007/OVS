@@ -12,6 +12,7 @@ import {
 } from '@prisma/client';
 import { prisma as defaultPrisma } from '../../config/database.js';
 import { AdminAuditService } from './admin.audit.service.js';
+import { ForbiddenProblemError } from '../../common/errors/problemDetails.js';
 
 export interface PanIndiaStateSpec {
   id: string;
@@ -845,6 +846,12 @@ export class MasterAdminSimulationService {
    * Can simulate Lok Sabha and up to 36 State Assembly elections with up to 500 candidates per state.
    */
   async runPanIndiaSimulation(options: SimulationRunOptions = {}): Promise<SimulationResultSummary> {
+    const nodeEnv = process.env.NODE_ENV ?? 'development';
+    if (nodeEnv === 'production' || nodeEnv === 'staging') {
+      throw new ForbiddenProblemError(
+        `Synthetic Pan-India simulation is strictly disabled when NODE_ENV=${nodeEnv}.`
+      );
+    }
     const startTime = Date.now();
     const startMemory = process.memoryUsage().heapUsed;
     const candidatesPerState = Math.min(Math.max(options.candidatesPerState ?? 500, 10), 1000);
@@ -1288,6 +1295,12 @@ export class MasterAdminSimulationService {
     purgedNominations: number;
     purgedSessions: number;
   }> {
+    const nodeEnv = process.env.NODE_ENV ?? 'development';
+    if (nodeEnv === 'production' || nodeEnv === 'staging') {
+      throw new ForbiddenProblemError(
+        `Simulation data purge is strictly disabled when NODE_ENV=${nodeEnv}.`
+      );
+    }
     // Delete simulation tallies and sessions
     const deletedTallies = await this.prisma.candidateTally.deleteMany({
       where: { sessionId: { startsWith: 'SIM-RESULT-' } },

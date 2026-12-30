@@ -46,9 +46,9 @@ USER node
 
 EXPOSE 5000
 
-# Container Healthcheck targeting OVS health endpoint
+# Container Healthcheck targeting OVS readiness endpoint
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:5000/api/v1/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:5000/api/v1/health/ready || exit 1
 
 # Standard exec-form CMD for graceful SIGTERM handling by Node PID 1
 CMD ["node", "dist/server.js"]

@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { Router } from 'express';
 import { NotificationsController } from './notifications.controller.js';
 import { NotificationsService } from './notifications.service.js';
+import { prisma as defaultPrisma } from '../../config/database.js';
 
 export interface CreatePublicAnnouncementsRouterOptions {
   service?: NotificationsService;
@@ -13,7 +14,7 @@ export function createPublicAnnouncementsRouter(
 ): Router {
   const router = Router();
 
-  const prisma = options.prisma ?? new PrismaClient();
+  const prisma = options.prisma ?? defaultPrisma;
   const service = options.service ?? new NotificationsService(prisma);
   const controller = new NotificationsController(service);
 

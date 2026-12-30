@@ -9,6 +9,7 @@ import { AuthService } from '../auth/auth.service.js';
 import { AuthRepository } from '../auth/auth.repository.js';
 import { OtpService } from '../auth/otp.service.js';
 import { SessionService } from '../auth/session.service.js';
+import { resolveSessionSecret } from '../../config/sessionSecret.js';
 
 export interface CreateVotersRouterOptions {
   votersService?: VotersService;
@@ -19,8 +20,7 @@ export interface CreateVotersRouterOptions {
 export function createVotersRouter(options: CreateVotersRouterOptions = {}): Router {
   const router = Router();
 
-  const sessionSecret =
-    process.env.SESSION_SECRET ?? 'dev_session_secret_32_characters_long_min';
+  const sessionSecret = resolveSessionSecret();
 
   const sessionService =
     options.sessionService ?? new SessionService(sessionSecret);

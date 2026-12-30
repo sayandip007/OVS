@@ -59,7 +59,7 @@ export class HealthDiagnosticsService {
       timestamp: new Date().toISOString(),
       status: overallStatus,
       service: 'ovs-backend',
-      version: '1.0.0-phase-8.12',
+      version: '1.0.0',
       environment: process.env.NODE_ENV ?? 'development',
       uptimeSeconds: Math.floor(process.uptime()),
       memory: {

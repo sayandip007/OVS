@@ -142,10 +142,12 @@ describe('OVS Phase 8.15.1 — OTP Provider & Environment Security Suite', () =>
       );
 
     test('does NOT mount /dev/latest-otp or /dev/otp/:id in staging or production', () => {
+      const strongTestSecret = 'a_strong_non_placeholder_test_secret_minimum_32_chars';
       const stagingRouter = createAuthRouter({
         nodeEnv: 'staging',
         allowOtpInspection: false,
         enableRateLimit: false,
+        sessionSecret: strongTestSecret,
       });
       assert.equal(hasDevRoute(stagingRouter), false, 'Must not mount dev routes in staging');
 
@@ -153,6 +155,7 @@ describe('OVS Phase 8.15.1 — OTP Provider & Environment Security Suite', () =>
         nodeEnv: 'production',
         allowOtpInspection: false,
         enableRateLimit: false,
+        sessionSecret: strongTestSecret,
       });
       assert.equal(hasDevRoute(prodRouter), false, 'Must not mount dev routes in production');
     });

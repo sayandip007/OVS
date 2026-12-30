@@ -419,7 +419,7 @@ describe('OVS Phase 8.12 — System Settings, Feature Flags & Maintenance Unit S
 
     const report = await service.getDiagnosticsReport();
     assert.strictEqual(report.service, 'ovs-backend');
-    assert.strictEqual(report.version, '1.0.0-phase-8.12');
+    assert.strictEqual(report.version, '1.0.0');
     assert.ok(typeof report.uptimeSeconds === 'number');
     assert.ok(typeof report.memory.heapUsedMb === 'number');
     assert.ok(typeof report.database.status === 'string');

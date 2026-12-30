@@ -68,6 +68,7 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres_ci_password@localhost:5432/ovs_ci_test?schema=public
       CLIENT_ORIGIN: http://localhost:3000
       SESSION_SECRET: ci-verification-session-secret-minimum-32-chars-2026
+      ALLOW_OTP_INSPECTION: 'true'
       LOG_LEVEL: silent
 
     steps:
@@ -111,7 +112,7 @@ jobs:
           PG_URI="${DATABASE_URL%\?*}"
           psql "$PG_URI" -v ON_ERROR_STOP=1 -f tests/postgresql-validation.sql
 
-      - name: 13. Reset schema & apply full Prisma migrations (Phases 8.2-8.4) for seeded verification
+      - name: 13. Reset schema & apply full Prisma migrations for seeded verification
         run: |
           PG_URI="${DATABASE_URL%\?*}"
           psql "$PG_URI" -v ON_ERROR_STOP=1 -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
@@ -155,3 +156,9 @@ jobs:
         run: |
           bash -n scripts/backup/backup.sh
           bash -n scripts/backup/restore-verify.sh
+
+      - name: Build Production Backend Docker Image
+        run: docker build -t ovs-backend:ci -f backend/Dockerfile backend
+
+      - name: Build Production Frontend Docker Image
+        run: docker build -t ovs-frontend:ci -f Dockerfile.frontend --build-arg VITE_API_BASE_URL=/api/v1 --build-arg VITE_DATA_SOURCE_MODE=BACKEND_API .

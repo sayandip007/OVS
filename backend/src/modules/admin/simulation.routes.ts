@@ -5,6 +5,8 @@ import { MasterAdminSimulationService } from './simulation.service.js';
 import { AdminAuditService } from './admin.audit.service.js';
 import { createAdminMiddleware } from './admin.middleware.js';
 import { ADMIN_PERMISSIONS } from './admin.permissions.js';
+import { prisma as defaultPrisma } from '../../config/database.js';
+import { resolveSessionSecret } from '../../config/sessionSecret.js';
 import { AuthRepository } from '../auth/auth.repository.js';
 import { AuthService } from '../auth/auth.service.js';
 import { OtpService } from '../auth/otp.service.js';
@@ -24,8 +26,7 @@ export function createAdminSimulationRouter(
 ): Router {
   const router = Router();
 
-  const sessionSecret =
-    process.env.SESSION_SECRET ?? 'dev_session_secret_32_characters_long_min';
+  const sessionSecret = resolveSessionSecret();
 
   const sessionService =
     options.sessionService ?? new SessionService(sessionSecret);
@@ -43,7 +44,7 @@ export function createAdminSimulationRouter(
   const auditService = options.auditService ?? new AdminAuditService();
   const adminMiddleware = createAdminMiddleware(auditService);
 
-  const prisma = options.prisma ?? new PrismaClient();
+  const prisma = options.prisma ?? defaultPrisma;
   const simulationService =
     options.simulationService ?? new MasterAdminSimulationService(prisma, auditService);
 
@@ -63,6 +64,7 @@ export function createAdminSimulationRouter(
   // Pan-India simulation execution endpoint (requires SIMULATION_MANAGE - SUPER_ADMIN)
   router.post(
     '/pan-india',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.SIMULATION_MANAGE),
     controller.runPanIndia
   );
@@ -70,12 +72,14 @@ export function createAdminSimulationRouter(
   // Purge simulated benchmark data endpoint (requires SIMULATION_MANAGE - SUPER_ADMIN)
   router.delete(
     '/pan-india',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.SIMULATION_MANAGE),
     controller.purgeData
   );
 
   router.post(
     '/purge',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.SIMULATION_MANAGE),
     controller.purgeData
   );

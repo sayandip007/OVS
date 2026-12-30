@@ -40,7 +40,7 @@ export const SYSTEM_SETTINGS_REGISTRY: Record<string, SettingDefinition> = {
     key: 'platform.supportEmail',
     category: 'PLATFORM',
     valueType: 'STRING',
-    defaultValue: 'support-ovs@eci.gov.in.demo',
+    defaultValue: 'support@ovs-demo.invalid',
     description: 'Contact support email address displayed on public pages.',
     isEditable: true,
     isSensitive: false,

@@ -1070,6 +1070,12 @@ export class CountingService {
     ipAddress?: string,
     userAgent?: string
   ) {
+    const nodeEnv = process.env.NODE_ENV ?? 'development';
+    if (nodeEnv === 'production' || nodeEnv === 'staging') {
+      throw new ForbiddenProblemError(
+        `Counting session reset is a demo-only operation and is disabled when NODE_ENV=${nodeEnv}.`
+      );
+    }
     if (actor.role !== 'SUPER_ADMIN' && actor.role !== 'NATIONAL_ADMIN') {
       throw new ForbiddenProblemError(
         'Only SUPER_ADMIN or NATIONAL_ADMIN can reset counting sessions.'

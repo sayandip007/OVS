@@ -3,6 +3,7 @@ import { AuthRepository } from '../auth/auth.repository.js';
 import { AuthService } from '../auth/auth.service.js';
 import { OtpService } from '../auth/otp.service.js';
 import { SessionService } from '../auth/session.service.js';
+import { resolveSessionSecret } from '../../config/sessionSecret.js';
 import { createAuthMiddleware } from '../auth/auth.middleware.js';
 import { AdminAuditService } from '../admin/admin.audit.service.js';
 import { createAdminMiddleware } from '../admin/admin.middleware.js';
@@ -23,10 +24,7 @@ export function createAdminAnalyticsRouter(
 ): Router {
   const router = Router();
 
-  const sessionSecret =
-    options.sessionSecret ??
-    process.env.SESSION_SECRET ??
-    'dev_session_secret_32_characters_long_min';
+  const sessionSecret = resolveSessionSecret(options.sessionSecret);
 
   const sessionService = new SessionService(sessionSecret);
   const authService = new AuthService(

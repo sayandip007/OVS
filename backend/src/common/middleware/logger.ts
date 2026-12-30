@@ -40,7 +40,7 @@ export const logger = pino({
   },
   base: {
     service: 'ovs-backend',
-    phase: '8.2-foundation',
+    version: '1.0.0',
   },
   timestamp: pino.stdTimeFunctions.isoTime,
 });

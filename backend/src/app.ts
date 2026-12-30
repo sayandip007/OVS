@@ -93,6 +93,8 @@ export interface CreateAppOptions {
   allowedOrigins?: string[];
   enableRateLimit?: boolean;
   rateLimitMax?: number;
+  trustProxy?: number | boolean;
+  metricsToken?: string;
   readinessCheck?: () => Promise<DatabaseReadinessResult>;
   authOptions?: CreateAuthRouterOptions;
   votersOptions?: CreateVotersRouterOptions;
@@ -121,6 +123,15 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   app.disable('x-powered-by');
 
+  const trustProxy =
+    options.trustProxy ??
+    (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'staging'
+      ? 1
+      : false);
+  if (trustProxy !== false) {
+    app.set('trust proxy', trustProxy);
+  }
+
   app.use(requestIdMiddleware);
   app.use(createMetricsMiddleware());
   app.use(httpLoggerMiddleware);
@@ -129,9 +140,12 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(cookieParser());
   app.use(express.json({ limit: '100kb' }));
 
-  // Prometheus metrics exposition endpoints
-  app.get('/metrics', createMetricsHandler());
-  app.get('/api/v1/metrics', createMetricsHandler());
+  // Prometheus metrics exposition endpoints (token-protected or loopback-only in prod/staging)
+  const metricsHandler = createMetricsHandler(undefined, undefined, {
+    metricsToken: options.metricsToken ?? process.env.METRICS_TOKEN,
+  });
+  app.get('/metrics', metricsHandler);
+  app.get('/api/v1/metrics', metricsHandler);
 
   const shouldRateLimit =
     typeof options.rateLimitMax === 'number' ||

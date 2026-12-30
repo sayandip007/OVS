@@ -9,6 +9,7 @@ import { AuthService } from '../auth/auth.service.js';
 import { AuthRepository } from '../auth/auth.repository.js';
 import { OtpService } from '../auth/otp.service.js';
 import { SessionService } from '../auth/session.service.js';
+import { resolveSessionSecret } from '../../config/sessionSecret.js';
 import {
   participationConfirmBodySchema,
   voterElectionIdParamSchema,
@@ -28,8 +29,7 @@ export function createVoterVotingRouter(
 ): Router {
   const router = Router();
 
-  const sessionSecret =
-    process.env.SESSION_SECRET ?? 'dev_session_secret_32_characters_long_min';
+  const sessionSecret = resolveSessionSecret();
 
   const sessionService =
     options.sessionService ?? new SessionService(sessionSecret);

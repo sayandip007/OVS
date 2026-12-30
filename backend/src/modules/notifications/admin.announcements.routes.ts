@@ -8,6 +8,8 @@ import { AuthService } from '../auth/auth.service.js';
 import { OtpService } from '../auth/otp.service.js';
 import { SessionService } from '../auth/session.service.js';
 import { createAuthMiddleware } from '../auth/auth.middleware.js';
+import { prisma as defaultPrisma } from '../../config/database.js';
+import { resolveSessionSecret } from '../../config/sessionSecret.js';
 import { NotificationsController } from './notifications.controller.js';
 import { NotificationsService } from './notifications.service.js';
 
@@ -24,8 +26,7 @@ export function createAdminAnnouncementsRouter(
 ): Router {
   const router = Router();
 
-  const sessionSecret =
-    process.env.SESSION_SECRET ?? 'dev_session_secret_32_characters_long_min';
+  const sessionSecret = resolveSessionSecret();
 
   const sessionService =
     options.sessionService ?? new SessionService(sessionSecret);
@@ -44,7 +45,7 @@ export function createAdminAnnouncementsRouter(
   const auditService = options.auditService ?? new AdminAuditService();
   const adminMiddleware = createAdminMiddleware(auditService);
 
-  const prisma = options.prisma ?? new PrismaClient();
+  const prisma = options.prisma ?? defaultPrisma;
   const service = options.service ?? new NotificationsService(prisma);
   const controller = new NotificationsController(service);
 
@@ -60,6 +61,7 @@ export function createAdminAnnouncementsRouter(
   );
   router.post(
     '/',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.ANNOUNCEMENTS_CREATE),
     controller.createAnnouncement
   );
@@ -70,31 +72,37 @@ export function createAdminAnnouncementsRouter(
   );
   router.patch(
     '/:announcementId',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.ANNOUNCEMENTS_UPDATE),
     controller.updateAnnouncement
   );
   router.post(
     '/:announcementId/submit-review',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.ANNOUNCEMENTS_REVIEW),
     controller.submitReview
   );
   router.post(
     '/:announcementId/approve',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.ANNOUNCEMENTS_APPROVE),
     controller.approveAnnouncement
   );
   router.post(
     '/:announcementId/schedule',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.ANNOUNCEMENTS_SCHEDULE),
     controller.scheduleAnnouncement
   );
   router.post(
     '/:announcementId/publish',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.ANNOUNCEMENTS_PUBLISH),
     controller.publishAnnouncement
   );
   router.post(
     '/:announcementId/archive',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.ANNOUNCEMENTS_ARCHIVE),
     controller.archiveAnnouncement
   );
@@ -107,8 +115,7 @@ export function createAdminNotificationsDeliveryRouter(
 ): Router {
   const router = Router();
 
-  const sessionSecret =
-    process.env.SESSION_SECRET ?? 'dev_session_secret_32_characters_long_min';
+  const sessionSecret = resolveSessionSecret();
 
   const sessionService =
     options.sessionService ?? new SessionService(sessionSecret);
@@ -127,7 +134,7 @@ export function createAdminNotificationsDeliveryRouter(
   const auditService = options.auditService ?? new AdminAuditService();
   const adminMiddleware = createAdminMiddleware(auditService);
 
-  const prisma = options.prisma ?? new PrismaClient();
+  const prisma = options.prisma ?? defaultPrisma;
   const service = options.service ?? new NotificationsService(prisma);
   const controller = new NotificationsController(service);
 
@@ -142,6 +149,7 @@ export function createAdminNotificationsDeliveryRouter(
   );
   router.post(
     '/deliveries/:deliveryId/retry',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.NOTIFICATIONS_RETRY),
     controller.retryDelivery
   );

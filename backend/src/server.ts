@@ -10,7 +10,12 @@ async function bootstrap(): Promise<void> {
   await prisma.$connect();
   logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Connected to PostgreSQL via Prisma');
 
-  const app = createApp({ clientOrigin: env.CLIENT_ORIGIN });
+  const app = createApp({
+    clientOrigin: env.CLIENT_ORIGIN,
+    rateLimitMax: env.RATE_LIMIT_MAX,
+    trustProxy: env.TRUST_PROXY,
+    metricsToken: env.METRICS_TOKEN,
+  });
   const server = app.listen(env.PORT, () => {
     logger.info(
       { port: env.PORT, apiPrefix: '/api/v1' },

@@ -14,14 +14,17 @@ export function createHealthRouter(options: HealthRouterOptions = {}): Router {
   const router = Router();
   const runReadinessCheck = options.readinessCheck ?? checkDatabaseReadiness;
 
-  router.get('/live', (req, res) => {
+  const sendLive = (req: import('express').Request, res: import('express').Response) => {
     sendSuccess(req, res, {
       status: 'UP',
       service: 'ovs-backend',
-      phase: '8.2-foundation',
+      version: '1.0.0',
       uptimeSeconds: Math.floor(process.uptime()),
     });
-  });
+  };
+
+  router.get('/', sendLive);
+  router.get('/live', sendLive);
 
   router.get('/ready', async (req, res, next) => {
     try {
@@ -39,7 +42,7 @@ export function createHealthRouter(options: HealthRouterOptions = {}): Router {
       sendSuccess(req, res, {
         status: 'READY',
         service: 'ovs-backend',
-        phase: '8.2-foundation',
+        version: '1.0.0',
         database: {
           status: 'UP',
           latencyMs: dbCheck.latencyMs,

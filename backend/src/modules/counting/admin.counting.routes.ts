@@ -8,6 +8,7 @@ import { AuthRepository } from '../auth/auth.repository.js';
 import { AuthService } from '../auth/auth.service.js';
 import { OtpService } from '../auth/otp.service.js';
 import { SessionService } from '../auth/session.service.js';
+import { resolveSessionSecret } from '../../config/sessionSecret.js';
 import { createAuthMiddleware } from '../auth/auth.middleware.js';
 import { AdminAuditService } from '../admin/admin.audit.service.js';
 import { createAdminMiddleware } from '../admin/admin.middleware.js';
@@ -35,10 +36,7 @@ export function createAdminCountingRouter(
 ): Router {
   const router = Router();
 
-  const sessionSecret =
-    options.sessionSecret ??
-    process.env.SESSION_SECRET ??
-    'dev_session_secret_32_characters_long_min';
+  const sessionSecret = resolveSessionSecret(options.sessionSecret);
 
   const sessionService = new SessionService(sessionSecret);
   const authService = new AuthService(
@@ -63,6 +61,7 @@ export function createAdminCountingRouter(
   // Sessions CRUD & listing
   router.post(
     '/sessions',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.RESULTS_MANAGE),
     validateBody(createCountingSessionSchema),
     controller.createSession
@@ -85,6 +84,7 @@ export function createAdminCountingRouter(
   // Round progression
   router.post(
     '/sessions/:sessionId/rounds',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.RESULTS_TALLY_MANAGE),
     validateParams(sessionIdParamSchema),
     validateBody(recordCountingRoundSchema),
@@ -94,6 +94,7 @@ export function createAdminCountingRouter(
   // Independent tally entry
   router.post(
     '/sessions/:sessionId/tallies',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.RESULTS_TALLY_MANAGE),
     validateParams(sessionIdParamSchema),
     validateBody(recordCandidateTalliesSchema),
@@ -103,6 +104,7 @@ export function createAdminCountingRouter(
   // Controlled tie resolution
   router.post(
     '/sessions/:sessionId/tie-break',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.RESULTS_TIE_RESOLVE),
     validateParams(sessionIdParamSchema),
     validateBody(resolveTieSchema),
@@ -112,6 +114,7 @@ export function createAdminCountingRouter(
   // Result review advancement
   router.post(
     '/sessions/:sessionId/review',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.RESULTS_REVIEW),
     validateParams(sessionIdParamSchema),
     controller.submitForReview
@@ -120,6 +123,7 @@ export function createAdminCountingRouter(
   // Publication simulation
   router.post(
     '/sessions/:sessionId/publish',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.RESULTS_PUBLISH),
     validateParams(sessionIdParamSchema),
     controller.publishResult
@@ -128,6 +132,7 @@ export function createAdminCountingRouter(
   // Result correction
   router.post(
     '/sessions/:sessionId/correct',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.RESULTS_MANAGE),
     validateParams(sessionIdParamSchema),
     validateBody(correctResultSchema),
@@ -137,6 +142,7 @@ export function createAdminCountingRouter(
   // Session reset (demonstration testing only)
   router.post(
     '/sessions/:sessionId/reset',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.RESULTS_MANAGE),
     validateParams(sessionIdParamSchema),
     controller.resetSession

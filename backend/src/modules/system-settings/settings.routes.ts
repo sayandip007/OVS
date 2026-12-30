@@ -13,6 +13,8 @@ import { AuthService } from '../auth/auth.service.js';
 import { OtpService } from '../auth/otp.service.js';
 import { SessionService } from '../auth/session.service.js';
 import { createAuthMiddleware } from '../auth/auth.middleware.js';
+import { prisma as defaultPrisma } from '../../config/database.js';
+import { resolveSessionSecret } from '../../config/sessionSecret.js';
 
 export interface CreateSystemSettingsRouterOptions {
   settingsService?: SettingsService;
@@ -26,8 +28,7 @@ export interface CreateSystemSettingsRouterOptions {
 }
 
 function resolveSharedMiddleware(options: CreateSystemSettingsRouterOptions) {
-  const sessionSecret =
-    process.env.SESSION_SECRET ?? 'dev_session_secret_32_characters_long_min';
+  const sessionSecret = resolveSessionSecret();
 
   const sessionService =
     options.sessionService ?? new SessionService(sessionSecret);
@@ -45,7 +46,7 @@ function resolveSharedMiddleware(options: CreateSystemSettingsRouterOptions) {
   const auditService = options.auditService ?? new AdminAuditService();
   const adminMiddleware = createAdminMiddleware(auditService);
 
-  const prisma = options.prisma ?? new PrismaClient();
+  const prisma = options.prisma ?? defaultPrisma;
   const settingsService = options.settingsService ?? new SettingsService(prisma, auditService);
   const featuresService = options.featuresService ?? new FeaturesService(prisma, auditService);
   const maintenanceService =
@@ -84,6 +85,7 @@ export function createAdminSystemSettingsRouter(
 
   router.put(
     '/bulk',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.SETTINGS_MANAGE),
     controller.bulkUpdateSettings
   );
@@ -102,12 +104,14 @@ export function createAdminSystemSettingsRouter(
 
   router.put(
     '/:key',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.SETTINGS_MANAGE),
     controller.updateSetting
   );
 
   router.post(
     '/:key/rollback',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.SETTINGS_ROLLBACK),
     controller.rollbackSetting
   );
@@ -144,6 +148,7 @@ export function createAdminFeatureFlagsRouter(
 
   router.put(
     '/:key',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.FEATURES_MANAGE),
     controller.updateFeatureFlag
   );
@@ -168,6 +173,7 @@ export function createAdminMaintenanceRouter(
 
   router.put(
     '/',
+    authMiddleware.requireCsrf,
     adminMiddleware.requirePermission(ADMIN_PERMISSIONS.MAINTENANCE_MANAGE),
     controller.updateMaintenance
   );

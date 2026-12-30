@@ -12,11 +12,11 @@ ARG VITE_DATA_SOURCE_MODE=BACKEND_API
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 ENV VITE_DATA_SOURCE_MODE=${VITE_DATA_SOURCE_MODE}
 
-COPY package.json package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+COPY package.json package-lock.json ./
+RUN npm ci
 
 # Copy application source code and configuration
-COPY tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts index.html ./
+COPY tsconfig.json vite.config.ts index.html ./
 COPY public ./public/
 COPY src ./src/
 
@@ -40,6 +40,6 @@ EXPOSE 80
 
 # Health check against internal Nginx health endpoint
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:80/nginx-health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:80/nginx-health || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

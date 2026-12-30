@@ -5,6 +5,8 @@ import { AuthService } from '../auth/auth.service.js';
 import { OtpService } from '../auth/otp.service.js';
 import { SessionService } from '../auth/session.service.js';
 import { createAuthMiddleware } from '../auth/auth.middleware.js';
+import { prisma as defaultPrisma } from '../../config/database.js';
+import { resolveSessionSecret } from '../../config/sessionSecret.js';
 import { NotificationsController } from './notifications.controller.js';
 import { NotificationsService } from './notifications.service.js';
 
@@ -20,8 +22,7 @@ export function createVoterNotificationsRouter(
 ): Router {
   const router = Router();
 
-  const sessionSecret =
-    process.env.SESSION_SECRET ?? 'dev_session_secret_32_characters_long_min';
+  const sessionSecret = resolveSessionSecret();
 
   const sessionService =
     options.sessionService ?? new SessionService(sessionSecret);
@@ -37,7 +38,7 @@ export function createVoterNotificationsRouter(
 
   const authMiddleware = createAuthMiddleware(authService, sessionService);
 
-  const prisma = options.prisma ?? new PrismaClient();
+  const prisma = options.prisma ?? defaultPrisma;
   const service = options.service ?? new NotificationsService(prisma);
   const controller = new NotificationsController(service);
 
@@ -51,10 +52,10 @@ export function createVoterNotificationsRouter(
   router.get('/', controller.getVoterNotifications);
   router.get('/unread-count', controller.getVoterUnreadCount);
   router.get('/preferences', controller.getUserPreferences);
-  router.patch('/preferences', controller.updateUserPreferences);
-  router.patch('/:notificationId/read', controller.markVoterNotificationRead);
-  router.post('/read-all', controller.markAllVoterNotificationsRead);
-  router.delete('/:notificationId', controller.deleteVoterNotification);
+  router.patch('/preferences', authMiddleware.requireCsrf, controller.updateUserPreferences);
+  router.patch('/:notificationId/read', authMiddleware.requireCsrf, controller.markVoterNotificationRead);
+  router.post('/read-all', authMiddleware.requireCsrf, controller.markAllVoterNotificationsRead);
+  router.delete('/:notificationId', authMiddleware.requireCsrf, controller.deleteVoterNotification);
 
   return router;
 }

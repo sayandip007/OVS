@@ -7,9 +7,9 @@ export function assertSafeTestDatabase(
   nodeEnv: string | undefined = process.env.NODE_ENV,
   allowOverride: string | undefined = process.env.ALLOW_DESTRUCTIVE_TEST_CLEANUP
 ): void {
-  if (nodeEnv === 'production') {
+  if (nodeEnv === 'production' || nodeEnv === 'staging') {
     throw new Error(
-      'FAIL-CLOSED TEST GUARD: Refusing destructive test cleanup while NODE_ENV=production.'
+      `FAIL-CLOSED TEST GUARD: Refusing destructive test cleanup while NODE_ENV=${nodeEnv}.`
     );
   }
 

@@ -60,6 +60,26 @@ export const envSchema = z
     ALLOW_OTP_INSPECTION: z
       .preprocess((val) => val === 'true' || val === true, z.boolean())
       .default(false),
+    COOKIE_SECURE: z
+      .preprocess(
+        (val) => {
+          if (val === undefined || val === null || val === '') return undefined;
+          return val === 'true' || val === true;
+        },
+        z.boolean().optional()
+      ),
+    METRICS_TOKEN: z.string().min(16).optional(),
+    TRUST_PROXY: z
+      .preprocess(
+        (val) => {
+          if (val === undefined || val === null || val === '') return undefined;
+          if (val === 'true' || val === true) return 1;
+          if (val === 'false' || val === false) return false;
+          const n = Number(val);
+          return Number.isInteger(n) && n >= 0 ? n : val;
+        },
+        z.union([z.number().int().min(0), z.boolean()]).optional()
+      ),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production' || data.NODE_ENV === 'staging') {
